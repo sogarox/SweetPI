@@ -84,7 +84,8 @@ Estas son las teclas originales. Dependen de su posición física, así que no c
 | D sostenida y clic | Duplicar hacia el lado donde esté el mouse | |
 | F | Cambiar los hijos entre fila y columna, sin aplastar el contenido | |
 | G | Prender o apagar el snapping, también mientras arrastras | |
-| Z | Deshacer | Rehacer |
+| Z, o Ctrl+Z | Deshacer | Rehacer |
+| Y, o Ctrl+Y | Rehacer | |
 | X | Cambiar el texto entre exacto y de guía | |
 | º sostenida y F | Cambiar filas por columnas conservando las proporciones | |
 | Suprimir | Borrar la selección | Limpiar la página |
@@ -150,7 +151,7 @@ C y Ctrl+C son cosas distintas. **C** copia el layout completo como texto, para 
 
 ### Modo borrado
 
-Sostén **Ctrl** y el cursor borra. Al soltarlo, todo vuelve a la normalidad. Ctrl+C, Ctrl+X, Ctrl+V y Ctrl+Z funcionan normal.
+Sostén **Ctrl** y el cursor borra. Al soltarlo, todo vuelve a la normalidad. Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z y Ctrl+Y funcionan normal.
 
 - **Pasar por encima:** marca en rojo lo que se va a borrar, y la barra dice cuántos bloques hay adentro.
 - **Clic:** borra ese bloque con todo su contenido.

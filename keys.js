@@ -1,8 +1,8 @@
 // Qué tecla hace qué. Sin DOM: guarda códigos físicos y un nombre para mostrar.
 (function(root){
-const NAMES={q:'ir al padre',w:'envolver',e:'estirar',r:'cambiar tag',t:'texto y nota',a:'agregar adentro',s:'dividir',d:'duplicar (sostén)',f:'fila o columna',g:'snap',z:'deshacer',x:'texto exacto o guía',c:'copiar para el agente',v:'ver todo',b:'alargar página',m:'título siguiente',n:'título anterior',h:'mostrar teclas',hold:'no igualar'};
+const NAMES={q:'ir al padre',w:'envolver',e:'estirar',r:'cambiar tag',t:'texto y nota',a:'agregar adentro',s:'dividir',d:'duplicar (sostén)',f:'fila o columna',g:'snap',z:'deshacer',y:'rehacer',x:'texto exacto o guía',c:'copiar para el agente',v:'ver todo',b:'alargar página',m:'título siguiente',n:'título anterior',h:'mostrar teclas',hold:'no igualar'};
 // Lo que hace la misma tecla con Shift: la pista corta y el texto completo mientras lo sostienes.
-const SHIFT={q:['a los hijos','ir a los hijos'],e:['con los hijos','estirar con los hijos'],s:['en filas','dividir en filas'],z:['rehacer','rehacer'],b:['acortar','acortar página']};
+const SHIFT={q:['a los hijos','ir a los hijos'],e:['con los hijos','estirar con los hijos'],s:['en filas','dividir en filas'],b:['acortar','acortar página']};
 const defaults=()=>{const b={};for(let i=0;i<10;i++)b['tag'+i]={code:'Digit'+(i+1)%10,key:String((i+1)%10)};
   for(const a in NAMES)if(a!=='hold')b[a]={code:'Key'+a.toUpperCase(),key:a.toUpperCase()};b.hold={code:'Backquote',key:'º'};return b};
 // Letras, números y signos. El resto ya tiene un uso fijo o lo ocupa el navegador.

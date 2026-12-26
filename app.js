@@ -153,7 +153,7 @@ const CMD={
   g(){snap=!snap;localStorage.setItem(STORE+'-snap',snap?'1':'0');draw()},
   t(){openEditor()},
   x(){edit(()=>{const t=chosen().filter(n=>n.text);if(!t.length)return false;const guide=!t[0].guide;t.forEach(n=>{if(guide)n.guide=true;else delete n.guide});return guide?'Texto de guía: el agente puede cambiarlo':'Texto exacto: el agente lo copia tal cual'},sel.size?`Ese bloque no tiene texto. Escríbelo con ${binds.t.key}`:need)},
-  z(){travel(undo,redo,'Nada que deshacer')},Z(){travel(redo,undo,'Nada que rehacer')},
+  z(){travel(undo,redo,'Nada que deshacer')},y(){travel(redo,undo,'Nada que rehacer')},Z(){CMD.y()},
   erase(){edit(()=>{if(!sel.size)return false;const gone=new Set(chosen().flatMap(n=>[n,...C.descendants(doc,n)]));doc.nodes=doc.nodes.filter(n=>!gone.has(n));sel.clear();return true},need)},
   clear(){edit(()=>{if(!doc.nodes.length)return false;doc=C.create();sel.clear();return`Página limpia. ${binds.z.key} la recupera`})},
   c:copy,v:fit,b(){grow(256)},B(){grow(-256)},
@@ -196,7 +196,7 @@ addEventListener('keydown',e=>{
   if(!$('warn').hidden){if(e.repeat||['Tab','Enter',' ','Shift','Control','Alt','Meta'].includes(e.key)||e.ctrlKey||e.metaKey)return;if(k==='c'){e.preventDefault();closeWarn();return send()}if(e.key==='Escape')return review();closeWarn()}
   if(e.key==='AltGraph'){setErase(false);return}
   if(e.key==='Control'){if(!e.repeat)setErase(true);return}
-  if(e.ctrlKey||e.metaKey){if(e.code==='KeyZ'&&!drag){e.preventDefault();CMD[e.shiftKey?'Z':'z']()}
+  if(e.ctrlKey||e.metaKey){if((e.code==='KeyZ'||e.code==='KeyY')&&!drag){e.preventDefault();erase=false;CMD[e.code==='KeyY'||e.shiftKey?'y':'z']()}
     const f={KeyC:()=>copyBlocks(),KeyX:()=>copyBlocks(true),KeyV:pasteBlocks}[e.code];if(f&&!drag&&!e.shiftKey&&!e.altKey){e.preventDefault();if(!e.repeat){erase=false;f()}}return}
   if(k==='hold'){e.preventDefault();if(!hold){hold=true;msg='';draw()}return}
   if(e.key==='Shift'&&drag?.type==='size'){drag.all=true;return move(mouse)}
@@ -218,7 +218,7 @@ addEventListener('keydown',e=>{
   if(a){e.preventDefault();const step=snap!==alt?8:1;return edit(()=>{const s=chosen();if(!s.length)return false;
     if(e.shiftKey){const q=C.resizer(doc,s,'se'),b=q.from,w=clamp(b.w+a[0]*step,q.min.w,doc.w-b.x),h=clamp(b.h+a[1]*step,q.min.h,doc.h-b.y);if(w===b.w&&h===b.h)return false;q.apply({x:b.x,y:b.y,w,h})}
     else{const all=[...new Set(s.flatMap(n=>[n,...C.descendants(doc,n)]))];if(all.some(n=>n.x+a[0]*step<0||n.y+a[1]*step<0||n.x+n.w+a[0]*step>doc.w||n.y+n.h+a[1]*step>doc.h))return false;all.forEach(n=>{n.x+=a[0]*step;n.y+=a[1]*step})}return true})}
-  if(!k||(e.repeat&&k!=='z'))return;const f=CMD[e.shiftKey?k.toUpperCase():k]||CMD[k];if(f){e.preventDefault();chord=null;msg='';f()}
+  if(!k||(e.repeat&&k!=='z'&&k!=='y'))return;const f=CMD[e.shiftKey?k.toUpperCase():k]||CMD[k];if(f){e.preventDefault();chord=null;msg='';f()}
 });
 addEventListener('keyup',e=>{
   if(e.key==='Shift')setShift(false);
@@ -251,7 +251,7 @@ function panel(){
   $('tags').replaceChildren(...C.BANK.map((t,i)=>{const a='tag'+i,b=el('button',null,C.kind(t)+(capture===a?' capture':''));b.type='button';b.dataset.a=t;b.dataset.b=C.ALT[i];
     const name=el('span',label(t));if(t==='h')name.id='level';b.append(el('b',binds[a].key),swap([name],C.ALT[i]),el('br'),el('small','⇧ '+C.ALT[i]));
     b.onclick=e=>{b.blur();if(config)return choose(a);if(chord)digit(i,e.shiftKey);else{armed=(e.shiftKey?C.ALT:C.BANK)[i];used=false;held=null;draw()}};return b}));
-  $('cmds').replaceChildren(...Object.keys(Keys.NAMES).map(a=>{const b=el(config?'button':'div',null,capture===a?'capture':'');const alt=Keys.SHIFT[a];b.append(el('kbd',binds[a].key),alt?swap([title(a)+' ',el('small','⇧ '+alt[0])],alt[1]):title(a));if(config){b.type='button';b.onclick=()=>{b.blur();choose(a)}}return b}));
+  $('cmds').replaceChildren(...Object.keys(Keys.NAMES).map(a=>{const b=el(config?'button':'div',null,capture===a?'capture':'');const alt=Keys.SHIFT[a];b.append(el('kbd',binds[a].key),alt?swap([title(a)+' ',el('small','⇧ '+alt[0])],alt[1]):title(a));if(a==='z'||a==='y')b.append(' ',el('small','o Ctrl+'+a.toUpperCase()));if(config){b.type='button';b.onclick=()=>{b.blur();choose(a)}}return b}));
   if(!config){const d=el('div');d.append(el('kbd','Ctrl'),'sostén para borrar');const u=el('div');u.append(el('kbd','Shift'),'al estirar, incluye los hijos');$('cmds').append(d,u,...[['Ctrl+C','copiar bloques'],['Ctrl+X','cortar bloques'],['Ctrl+V','pegar bloques']].map(([k,t])=>{const e=el('div');e.append(el('kbd',k),t);return e}))}
   $('copy').querySelector('kbd').textContent=$('warnCopy').querySelector('kbd').textContent=binds.c.key;$('help').querySelector('kbd').textContent=binds.h.key;
   $('keys').classList.toggle('config',config);$('config').textContent=config?'Listo':'Cambiar teclas';$('resetKeys').textContent=sure?'¿Seguro? Se pierden tus cambios':'Volver a las originales';
