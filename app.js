@@ -27,7 +27,8 @@ function draw(){
   const depth=n=>{const p=C.parent(doc,n);return p?depth(p)+1:0};
   for(const [n] of order){const e=document.createElement('div'),s=document.createElement('span');e.className=`node ${C.kind(n.tag)} t-${n.tag}${sel.has(n.id)?' sel':''}${depth(n)%2?' odd':''}${tips.has(n.id)?tips.get(n.id).grave?' bad':' odd-use':''}`;
     e.style.cssText=`left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px`;s.textContent=C.name(n);if(n.text){const b=document.createElement('b');b.textContent=n.text;if(n.guide)b.className='guide-text';s.append(b)}if(n.note){const m=document.createElement('em');m.textContent=`(${n.note})`;s.append(m)}e.append(s);nodesEl.append(e)}
-  const one=chosen();if(one.length===1&&!armed&&!erase&&!copying){const n=one[0];for(const h of ['nw','n','ne','e','se','s','sw','w']){const e=document.createElement('div');e.className='handle';e.dataset.h=h;
+  const one=chosen();if(one.length&&!armed&&!erase&&!copying&&drag?.type!=='marquee'){const n=C.bounds(one);if(one.length>1){const e=document.createElement('div');e.className='group';e.style.cssText=`left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px`;nodesEl.append(e)}
+    for(const h of ['nw','n','ne','e','se','s','sw','w']){const e=document.createElement('div');e.className='handle';e.dataset.h=h;
     e.style.cssText=`left:${n.x+n.w*(h.includes('w')?0:h.includes('e')?1:.5)}px;top:${n.y+n.h*(h.includes('n')?0:h.includes('s')?1:.5)}px;cursor:${h}-resize`;nodesEl.append(e)}}
   const doomed=target();if(doomed){const e=document.createElement('div');e.className='doomed';e.style.cssText=`left:${doomed.x}px;top:${doomed.y}px;width:${doomed.w}px;height:${doomed.h}px`;nodesEl.append(e)}
   const dest=copying&&!erase&&showCopy();
@@ -77,7 +78,7 @@ stage.addEventListener('pointerdown',e=>{
     drag={type:'erase',before:JSON.stringify(doc),can:new Set(doc.nodes.filter(m=>!C.children(doc,m).length).map(m=>m.id))};if(n)wipe(n);return}
   if(armed){const L=lines(new Set());drag={type:'draw',L,a:snapped(p,L),raw:p};return draw()}
   const h=e.target.dataset?.h,before=JSON.stringify(doc);
-  if(h){const n=chosen()[0],kids=C.descendants(doc,n);drag={type:'size',h,n,kids,before,o:{...n},ko:kids.map(k=>({...k})),L:lines(new Set([n,...kids])),p};return}
+  if(h){const s=chosen(),solo=C.resizer(doc,s,h),whole=C.resizer(doc,s,h,true);drag={type:'size',h,solo,whole,all:e.shiftKey,before,L:lines(new Set(whole.nodes)),p};return}
   const n=C.hit(doc,p);
   if(!n){if(!e.shiftKey)sel.clear();drag={type:'marquee',p,keep:new Set(sel)};return draw()}
   if(e.shiftKey){sel.has(n.id)?sel.delete(n.id):sel.add(n.id);return draw()}
@@ -93,11 +94,14 @@ function move(e){const p=pt(e),g=[];
   let dx=p.x-drag.p.x,dy=p.y-drag.p.y;if(!drag.go&&Math.hypot(dx,dy)*view.z<4)return;drag.go=true;
   if(drag.type==='move'){const r=drag.r,X=r.x+dx,Y=r.y+dy,a=pull('x',[X,X+r.w/2,X+r.w],drag.L),b=pull('y',[Y,Y+r.h/2,Y+r.h],drag.L);a.g!=null&&g.push(['x',a.g]);b.g!=null&&g.push(['y',b.g]);
     dx=clamp(X+a.d,0,doc.w-r.w)-r.x;dy=clamp(Y+b.d,0,doc.h-r.h)-r.y;drag.all.forEach((n,i)=>{n.x=drag.o[i].x+dx;n.y=drag.o[i].y+dy})}
-  if(drag.type==='size'){const {o,h,n}=drag;let l=o.x,t=o.y,R=o.x+o.w,B=o.y+o.h;const at=(axis,v,max)=>{const s=pull(axis,[v],drag.L);s.g!=null&&g.push([axis,s.g]);return clamp(v+s.d,0,max)};
-    if(h.includes('w'))l=Math.min(at('x',l+dx,doc.w),R-8);if(h.includes('e'))R=Math.max(at('x',R+dx,doc.w),l+8);if(h.includes('n'))t=Math.min(at('y',t+dy,doc.h),B-8);if(h.includes('s'))B=Math.max(at('y',B+dy,doc.h),t+8);
-    Object.assign(n,{x:o.x,y:o.y,w:o.w,h:o.h});drag.kids.forEach((k,i)=>Object.assign(k,drag.ko[i]));C.place(n,{x:l,y:t,w:R-l,h:B-t},e.shiftKey?[]:drag.kids)}
+  if(drag.type==='size'){const {h}=drag,plan=drag.all?drag.whole:drag.solo,o=plan.from,m=plan.min;let l=o.x,t=o.y,R=o.x+o.w,B=o.y+o.h;const at=(axis,v,max)=>{const s=pull(axis,[v],drag.L);s.g!=null&&g.push([axis,s.g]);return clamp(v+s.d,0,max)};
+    if(h.includes('w'))l=at('x',l+dx,doc.w);if(h.includes('e'))R=at('x',R+dx,doc.w);if(h.includes('n'))t=at('y',t+dy,doc.h);if(h.includes('s'))B=at('y',B+dy,doc.h);
+    // El contenido conserva su tamaño, así que el padre no se achica más allá de él.
+    msg=!drag.all&&(R-l<m.w-1&&m.w>8||B-t<m.h-1&&m.h>8)&&(m.w>drag.whole.min.w+1||m.h>drag.whole.min.h+1)?'Hasta ahí llega el contenido. Sostén Shift para estirarlo también':'';
+    if(h.includes('w'))l=Math.min(l,R-m.w);else R=Math.max(R,l+m.w);if(h.includes('n'))t=Math.min(t,B-m.h);else B=Math.max(B,t+m.h);
+    plan.apply({x:l,y:t,w:R-l,h:B-t})}
   guides(g);draw()}
-function finish(){if(!drag)return;const d=drag;drag=null;ghost.hidden=true;$('marquee').hidden=true;guides([]);
+function finish(){if(!drag)return;const d=drag;drag=null;if(d.type==='size')msg='';ghost.hidden=true;$('marquee').hidden=true;guides([]);
   if(d.type==='draw'){const tag=armed;used=true;if(!held)armed=null;
     if(d.far&&d.r.w>=8&&d.r.h>=8)edit(()=>{pick(C.add(doc,tag,d.r));return true});else if(!d.far)drop(tag,d.raw);else msg='Muy pequeño, arrastra más'}
   else if(d.go){undo.push(d.before);redo=[];save()}
@@ -122,7 +126,7 @@ const CMD={
   q(){const s=chosen(),p=[...new Set(s.map(n=>C.parent(doc,n)).filter(Boolean))];if(p.length)pick(...p);draw()},
   Q(){const k=chosen().flatMap(n=>C.children(doc,n));if(k.length)pick(...k);draw()},
   w(){edit(()=>{const s=chosen();if(!s.length)return false;pick(C.wrap(doc,s));return true},need)},
-  e(){edit(()=>{const s=chosen();if(!s.length)return false;for(const n of s){const kids=C.descendants(doc,n),r=C.grow(doc,n,C.parent(doc,n),n);if(!r)return false;C.place(n,r,kids)}return true},s0('No hay espacio para estirar'))},
+  e(){stretch()},E(){stretch(true)},
   r(){wait('r')},a(){chord='a';armed=null;draw()},s(){wait('s')},S(){wait('S')},
   f(){const h=doc.h;edit(()=>{const s=chosen(),t=s.length?s:[null];let r;for(const p of t){r=hold?C.transpose(doc,p):C.flow(doc,p);if(!r)return false}return hold?'Filas y columnas cambiadas, con sus proporciones':'Hijos en '+r},hold?'Necesita al menos dos hijos y espacio para cambiarlos':'Necesita al menos dos hijos');if(h!==doc.h)fit()},
   g(){snap=!snap;localStorage.setItem(STORE+'-snap',snap?'1':'0');draw()},
@@ -135,8 +139,9 @@ const CMD={
   h(){$('keys').hidden=!$('keys').hidden;localStorage.setItem(STORE+'-keys',$('keys').hidden?'0':'1');fit()}
 };
 const s0=t=>sel.size?t:need;
+function stretch(all){edit(()=>{const s=chosen();if(!s.length)return false;for(const n of s){const kids=all?C.descendants(doc,n):[],r=C.grow(doc,n,C.parent(doc,n),n);if(!r)return false;C.place(n,r,kids)}return true},s0('No hay espacio para estirar'))}
 const wait=k=>{armed=null;if(sel.size)chord=k;else msg=need;draw()};
-function grow(v){edit(()=>C.resizePage(doc,v)!==0&&`Página de ${doc.h} px de alto`,'La página ya llega hasta el contenido');fit()}
+function grow(v){edit(()=>C.resizePage(doc,v)!==0&&`Página de ${Math.round(doc.h)} px de alto`,'La página ya llega hasta el contenido');fit()}
 function copy(){if(!doc.nodes.length){msg='Todavía no hay nada que copiar';return draw()}
   const all=C.lint(doc),minor=all.filter(t=>!t.grave);if(minor.length===all.length)return send(minor.length);
   const fill=(id,list)=>{const count={};list.forEach(t=>count[t.text]=(count[t.text]||0)+1);$(id).replaceChildren(...Object.entries(count).map(([t,n])=>{const li=document.createElement('li');li.textContent=t+(n>1?` (${n} veces)`:'');return li}))};
@@ -171,6 +176,7 @@ addEventListener('keydown',e=>{
   if(e.key==='Control'){if(!e.repeat)setErase(true);return}
   if(e.ctrlKey||e.metaKey){if(e.code==='KeyZ'&&!drag){e.preventDefault();CMD[e.shiftKey?'Z':'z']()}return}
   if(k==='hold'){e.preventDefault();if(!hold){hold=true;msg='';draw()}return}
+  if(e.key==='Shift'&&drag?.type==='size'){drag.all=true;return move(mouse)}
   if(e.key==='Alt'){e.preventDefault();if(!alt){alt=true;drag&&move(mouse);draw()}return}
   // Al dividir, los números cuentan siempre como números, aunque tengan otra acción.
   if((chord==='s'||chord==='S')&&/^Digit\d$/.test(e.code)){e.preventDefault();if(e.repeat)return;const c=chord;chord=null;msg='';return split(+e.code[5]||10,c==='S')}
@@ -186,12 +192,13 @@ addEventListener('keydown',e=>{
   if(e.key==='Delete'||e.key==='Backspace'){if(!e.repeat)e.shiftKey&&e.key==='Delete'?CMD.clear():CMD.erase();return}
   const a={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(a){e.preventDefault();const step=snap!==alt?8:1;return edit(()=>{const s=chosen();if(!s.length)return false;
-    if(e.shiftKey)s.forEach(n=>C.place(n,{x:n.x,y:n.y,w:clamp(n.w+a[0]*step,8,doc.w-n.x),h:clamp(n.h+a[1]*step,8,doc.h-n.y)},C.descendants(doc,n)));
+    if(e.shiftKey){const q=C.resizer(doc,s,'se'),b=q.from,w=clamp(b.w+a[0]*step,q.min.w,doc.w-b.x),h=clamp(b.h+a[1]*step,q.min.h,doc.h-b.y);if(w===b.w&&h===b.h)return false;q.apply({x:b.x,y:b.y,w,h})}
     else{const all=[...new Set(s.flatMap(n=>[n,...C.descendants(doc,n)]))];if(all.some(n=>n.x+a[0]*step<0||n.y+a[1]*step<0||n.x+n.w+a[0]*step>doc.w||n.y+n.h+a[1]*step>doc.h))return false;all.forEach(n=>{n.x+=a[0]*step;n.y+=a[1]*step})}return true})}
   if(!k||(e.repeat&&k!=='z'))return;const f=CMD[e.shiftKey?k.toUpperCase():k]||CMD[k];if(f){e.preventDefault();chord=null;msg='';f()}
 });
 addEventListener('keyup',e=>{
   if(e.key==='Control')setErase(false);
+  if(e.key==='Shift'&&drag?.type==='size'){drag.all=false;move(mouse)}
   if(e.key==='Alt'){e.preventDefault();alt=false;drag&&move(mouse);draw()}
   if(e.code===binds.d.code&&copying){if(!copying.used)msg=`Sostén ${binds.d.key} y haz clic hacia el lado donde quieras la copia`;copying=null;draw()}
   if(e.code===binds.hold.code&&hold){hold=false;draw()}
@@ -218,7 +225,7 @@ function panel(){
     b.append(el('b',binds[a].key),t==='h'?'h1-h6':t,el('br'),el('small','⇧ '+C.ALT[i]));
     b.onclick=e=>{b.blur();if(config)return choose(a);if(chord)digit(i,e.shiftKey);else{armed=(e.shiftKey?C.ALT:C.BANK)[i];used=false;held=null;draw()}};return b}));
   $('cmds').replaceChildren(...Object.keys(Keys.NAMES).map(a=>{const b=el(config?'button':'div',null,capture===a?'capture':'');b.append(el('kbd',binds[a].key),title(a));if(config){b.type='button';b.onclick=()=>{b.blur();choose(a)}}return b}));
-  if(!config){const d=el('div');d.append(el('kbd','Ctrl'),'sostén para borrar');$('cmds').append(d)}
+  if(!config){const d=el('div');d.append(el('kbd','Ctrl'),'sostén para borrar');const u=el('div');u.append(el('kbd','Shift'),'al estirar, incluye los hijos');$('cmds').append(d,u)}
   $('copy').querySelector('kbd').textContent=$('warnCopy').querySelector('kbd').textContent=binds.c.key;$('help').querySelector('kbd').textContent=binds.h.key;
   $('keys').classList.toggle('config',config);$('config').textContent=config?'Listo':'Cambiar teclas';$('resetKeys').textContent=sure?'¿Seguro? Se pierden tus cambios':'Volver a las originales';
   $('resetKeys').hidden=!config;for(const id of ['snap','copy','help'])$(id).hidden=config}

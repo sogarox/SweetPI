@@ -16,6 +16,7 @@ body{margin:0;height:100vh;display:flex;flex-direction:column;overflow:hidden;co
 .node.bad{border:calc(2.5px/var(--z)) dashed var(--action)}
 .node.bad.sel{border-style:dashed}
 .node.sel{border:calc(3px/var(--z)) solid var(--ink)}
+.group{position:absolute;pointer-events:none;outline:calc(1.5px/var(--z)) dashed var(--ink)}
 .handle{position:absolute;width:calc(10px/var(--z));height:calc(10px/var(--z));margin:calc(-5px/var(--z));background:#fff;border:calc(2px/var(--z)) solid var(--ink)}
 .doomed{position:absolute;border:calc(3px/var(--z)) solid var(--action);background:color-mix(in srgb,var(--action) 30%,transparent)}
 .copy-spot{position:absolute;border:calc(2px/var(--z)) dashed var(--ink);background:color-mix(in srgb,var(--ink) 10%,transparent)}

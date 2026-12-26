@@ -45,3 +45,15 @@ test('una configuración vieja de teclas se completa sin perder cambios',()=>{co
 test('duplicar va hacia el lado elegido',()=>{const at=dir=>{const d=C.create(),n=C.add(d,'div',{x:600,y:400,w:200,h:100});const [c]=C.duplicate(d,[n],dir);return[c.x,c.y]};a.deepEqual(['right','left','down','up'].map(at),[[816,400],[384,400],[600,516],[600,284]])});
 test('duplicar salta lo ocupado y avisa si no cabe',()=>{const d=C.create(),n=C.add(d,'div',{x:0,y:0,w:200,h:100});C.add(d,'div',{x:216,y:0,w:300,h:100});a.equal(C.duplicate(d,[n],'right')[0].x,532);a.equal(C.duplicate(d,[n],'up'),null);a.equal(d.nodes.length,3)});
 test('duplicar varios los copia como grupo',()=>{const d=C.create(),n=C.add(d,'div',{x:0,y:0,w:200,h:100}),m=C.add(d,'div',{x:216,y:0,w:200,h:100}),p=C.append(d,'p',n);const c=C.duplicate(d,[n,m,p],'right');a.deepEqual(c.map(q=>q.x),[432,648]);a.equal(C.children(d,c[0]).length,1);a.equal(d.nodes.length,6)});
+const rs=n=>[n.x,n.y,n.w,n.h].map(v=>Math.round(v*100)/100);
+test('estirar el padre no toca a los hijos, salvo que se pida',()=>{const make=()=>{const d=C.create(),s=C.add(d,'section',{x:100,y:100,w:400,h:400}),k=C.add(d,'div',{x:116,y:116,w:200,h:100});return{d,s,k}};
+  let {d,s,k}=make();C.resizer(d,[s],'se').apply({x:100,y:100,w:800,h:600});a.deepEqual(rs(k),[116,116,200,100]);a.equal(s.w,800);
+  ({d,s,k}=make());C.resizer(d,[s],'w').apply({x:50,y:100,w:450,h:400});a.deepEqual(rs(k),[116,116,200,100]);
+  ({d,s,k}=make());C.resizer(d,[s],'se',true).apply({x:100,y:100,w:800,h:800});a.deepEqual(rs(k),[132,132,400,200])});
+test('el padre no se achica más allá de su contenido',()=>{const d=C.create(),s=C.add(d,'section',{x:100,y:100,w:400,h:400}),k=C.add(d,'div',{x:116,y:116,w:200,h:100});const q=C.resizer(d,[s],'se');a.deepEqual([q.min.w,q.min.h].map(Math.round),[232,132]);q.apply({x:100,y:100,...q.min});a.equal(C.parent(d,k),s);
+  a.equal(Math.round(C.resizer(d,[s],'nw').min.w),232)});
+test('varios se estiran juntos y conservan su separación',()=>{const d=C.create(),k=[0,1,2].map(i=>C.add(d,'article',{x:i*216,y:0,w:200,h:100})),p=k.map(n=>C.add(d,'p',{x:n.x+16,y:16,w:100,h:40}));
+  const q=C.resizer(d,k,'e');a.equal(q.from.w,632);q.apply({x:0,y:0,w:932,h:100});a.deepEqual(k.map(rs),[[0,0,300,100],[316,0,300,100],[632,0,300,100]]);a.deepEqual(p.map(rs),[[16,16,100,40],[332,16,100,40],[648,16,100,40]]);
+  q.apply(q.from);a.deepEqual(k.map(rs),[[0,0,200,100],[216,0,200,100],[432,0,200,100]]);a.deepEqual(p.map(n=>n.x),[16,232,448]);
+  q.apply({...q.from,w:q.min.w});p.forEach((n,i)=>a.equal(C.parent(d,n),k[i]))});
+test('la salida no lleva decimales',()=>{const d=C.create();d.h=2327.1887354262585;C.add(d,'main',{x:0,y:0,w:333.33,h:100.7});a.doesNotMatch(C.exportText(d).split('```html')[1],/\d\.\d/);C.resizePage(d,256);a.ok(Number.isInteger(d.h))});

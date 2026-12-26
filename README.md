@@ -74,7 +74,7 @@ Estas son las teclas originales. Dependen de su posición física, así que no c
 |---|---|---|
 | Q | Seleccionar el padre | Seleccionar los hijos |
 | W | Envolver la selección en un `div` | |
-| E | Estirar hasta llenar el espacio libre | |
+| E | Estirar hasta llenar el espacio libre | Estirar junto con el contenido |
 | R y número | Cambiar el tag. En un título, `R6` avanza el nivel | |
 | T o Enter | Escribir el texto que se ve y la nota para el agente | |
 | A y número | Agregar adentro de cada bloque seleccionado, o en la página si no hay selección | |
@@ -100,12 +100,19 @@ Estas son las teclas originales. Dependen de su posición física, así que no c
 | Arrastrar en un espacio vacío | Seleccionar varios |
 | Flechas | Mover 8 px, o 1 px con el snapping apagado |
 | Shift+flechas | Cambiar el tamaño |
-| Arrastrar un borde | Cambiar el tamaño junto con el contenido |
-| Shift y arrastrar un borde | Cambiar el tamaño sin tocar el contenido |
+| Arrastrar un borde | Cambiar el tamaño sin tocar el contenido |
+| Shift y arrastrar un borde | Cambiar el tamaño junto con el contenido |
 | Mantener Alt | Invertir el snapping mientras lo mantienes |
 | Rueda, o Espacio y arrastrar | Desplazar el lienzo |
 | Ctrl+rueda | Zoom |
 | Esc | Cancelar la acción en curso o soltar la selección |
+
+### Cambiar el tamaño
+
+- **El contenido conserva su tamaño.** Sostén Shift para estirarlo con el padre. Puedes presionarlo o soltarlo a mitad del arrastre.
+- **Un padre no se achica más allá de su contenido**, para que ningún bloque se salga de él. Con Shift sí, porque el contenido se achica también.
+- **Varios bloques a la vez:** selecciónalos y arrastra un borde del recuadro punteado. Las separaciones de hasta 16 px no cambian.
+- **Si seleccionas un padre y sus hijos**, se estiran todos los seleccionados.
 
 ### Duplicar
 

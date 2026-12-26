@@ -97,6 +97,22 @@ function transpose(d,p){const k=children(d,p);if(k.length<2)return null;const b=
   const res=at(hi);if(Math.abs(hi-b.h)>E)stretch(d,p,hi-b.h);if(hi>base+E)box.grew=hi-base;else delete box.grew;
   t.forEach((m,i)=>{const q=res[i];shift(m,0,b.y+q.y-m.n.y);m.n.h=q.h;reflow(m,b.x+q.x,q.w)});return true}
 const bounds=ns=>{const [x,X]=span(ns,'x','w'),[y,Y]=span(ns,'y','h');return{x,y,w:X-x,h:Y-y}};
+// Prepara un cambio de tamaño desde un borde o esquina ('e', 'nw'...). Se escalan los bloques elegidos;
+// lo que llevan adentro conserva su tamaño, salvo con all. min es lo más chico que puede quedar el grupo.
+function resizer(d,ns,side,all){const from=bounds(ns),big=new Set(),kids=new Map();
+  const go=(n,s)=>{if(!s||big.has(s)&&(all||ns.includes(n)))big.add(n);else kids.set(n,kids.get(s)||s);children(d,n).forEach(c=>go(c,n))};
+  const inner=n=>{for(let p=parent(d,n);p;p=parent(d,p))if(ns.includes(p))return true;return false};ns.filter(n=>!inner(n)).forEach(n=>go(n,null));
+  const was=new Map([...big,...kids.keys()].map(n=>[n,{x:n.x,y:n.y,w:n.w,h:n.h}]));
+  const axis=(p,s,far)=>{const spans=[];[...big].map(n=>[n[p]-from[p],n[p]-from[p]+n[s]]).sort((a,b)=>a[0]-b[0]).forEach(v=>{const l=spans.at(-1);if(l&&v[0]<=l[1]+E)l[1]=Math.max(l[1],v[1]);else spans.push([...v])});
+    const L=from[s],fixed=spans.reduce((a,v,i)=>{const g=i?v[0]-spans[i-1][1]:0;return a+(g<=GAP+E?g:0)},0);
+    const q=Math.max(...[...big].map(n=>{const k=[...kids].filter(([,o])=>o===n).map(([m])=>m);let need=Math.min(8,n[s]);
+      if(k.length){const [a,z]=span(k,p,s),left=a-n[p],right=n[p]+n[s]-z;need=Math.max(need,far?n[s]-left+Math.min(GAP,left):n[s]-right+Math.min(GAP,right))}return Math.min(1,need/n[s])}));
+    const map=M=>{const to=rescale(spans,L,M);return v=>{v-=from[p];const i=Math.max(0,spans.findIndex(a=>v<=a[1]+E)),a=spans[i],b=to[i];return v<a[0]&&i?to[i-1][1]+(v-spans[i-1][1])*(b[0]-to[i-1][1])/(a[0]-spans[i-1][1]):b[0]+(v-a[0])*(b[1]-b[0])/(a[1]-a[0])}};
+    return{min:fixed+(L-fixed)*q,map,p,s,far}};
+  const X=axis('x','w',side.includes('w')),Y=axis('y','h',side.includes('n'));
+  return{from,min:{w:X.min,h:Y.min},nodes:[...was.keys()],apply(r){was.forEach((o,n)=>Object.assign(n,o));
+    for(const A of[X,Y]){const m=A.map(r[A.s]);big.forEach(n=>{const o=was.get(n),a=m(o[A.p]);n[A.p]=r[A.p]+a;n[A.s]=m(o[A.p]+o[A.s])-a});
+      kids.forEach((s,n)=>{const o=was.get(s);n[A.p]+=s[A.p]-o[A.p]+(A.far?s[A.s]-o[A.s]:0)})}}}}
 // Cuánto mover la copia hacia un lado. Si hay bloques en medio los salta; si no cabe en el padre, null.
 function copySpot(d,ns,dir){const up=n=>{for(let p=parent(d,n);p;p=parent(d,p))if(ns.includes(p))return true;return false},tops=ns.filter(n=>!up(n));if(!tops.length)return null;
   const b=bounds(tops),side=dir==='left'||dir==='right',sign=dir==='left'||dir==='up'?-1:1,ax=side?'x':'y',sz=side?'w':'h';let v=sign*(b[sz]+GAP);
@@ -108,7 +124,7 @@ function duplicate(d,ns,dir){const s=copySpot(d,ns,dir);if(!s)return null;const 
   d.nodes.filter(n=>all.has(n)).forEach(n=>{const m={...n,id:d.next++,x:n.x+s.dx,y:n.y+s.dy};d.nodes.push(m);if(s.tops.includes(n))out.push(m)});return out}
 function resizePage(d,delta){const foot=d.nodes.filter(n=>n.tag==='footer'&&!parent(d,n)&&Math.abs(n.y+n.h-d.h)<1),move=new Set(foot.flatMap(n=>[n,...descendants(d,n)]));
   const footH=Math.max(0,...foot.map(n=>n.h)),low=Math.max(0,...d.nodes.filter(n=>!move.has(n)).map(n=>n.y+n.h))+footH;
-  const h=Math.max(320,low,d.h+delta),dy=h-d.h;move.forEach(n=>n.y+=dy);d.h=h;return dy}
+  const h=Math.ceil(Math.max(320,low,d.h+delta)-E),dy=h-d.h;move.forEach(n=>n.y+=dy);d.h=h;return dy}
 function lines(k){const out=[];[...k].sort((a,b)=>a.y-b.y||a.x-b.x).forEach(n=>{const l=out.find(l=>l.some(m=>Math.min(m.y+m.h,n.y+n.h)-Math.max(m.y,n.y)>Math.min(m.h,n.h)/2));l?l.push(n):out.push([n])});
   out.forEach(l=>l.sort((a,b)=>a.x-b.x));return out}
 // Grave: rompe el estándar HTML o cambia lo que recibe el agente. Leve: válido, pero raro. Los graves salen primero.
@@ -163,11 +179,11 @@ function exportText(d){const out=[];
 - El estilo visual y los bloques sin texto los decides tú, sin preguntar. Pregunta solo si dos instrucciones se contradicen o si falta un dato que no se puede inventar.
 
 \`\`\`html
-<body data-size="${d.w} x ${d.h}px"${[L&&`data-layout="${L}"`,...spaces(pageRect(d),top)].filter(Boolean).map(a=>' '+a).join('')}>
+<body data-size="${Math.round(d.w)} x ${Math.round(d.h)}px"${[L&&`data-layout="${L}"`,...spaces(pageRect(d),top)].filter(Boolean).map(a=>' '+a).join('')}>
 ${out.join('\n')}
 </body>
 \`\`\`
 `}
-const api={BANK,ALT,GAP,isBox,kind,inside,hits,create,parent,children,descendants,hit,add,place,grow,drop,append,split,wrap,flow,transpose,bounds,copySpot,duplicate,resizePage,name,lint,exportText};
+const api={BANK,ALT,GAP,isBox,kind,inside,hits,create,parent,children,descendants,hit,add,place,grow,drop,append,split,wrap,flow,transpose,bounds,resizer,copySpot,duplicate,resizePage,name,lint,exportText};
 if(typeof module!=='undefined')module.exports=api;else root.Core=api;
 })(this);
