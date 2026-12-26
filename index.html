@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SweetPI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage" aria-label="Lienzo">
+  <div id="page"><div id="nodes"></div><div id="guides"></div><div id="ghost" hidden></div></div>
+  <div id="marquee" hidden></div>
+</div>
+<div id="bar">
+  <div id="state" role="status" aria-live="polite"></div>
+  <button id="snap" type="button"></button>
+  <button id="copy" type="button">Copiar para el agente <kbd></kbd></button>
+  <button id="help" type="button">Teclas <kbd></kbd></button>
+  <button id="resetKeys" type="button" hidden></button>
+  <button id="config" type="button"></button>
+</div>
+<div id="keys"><div id="tags"></div><div id="cmds"></div></div>
+<div id="warn" role="alertdialog" aria-labelledby="warnTitle" aria-describedby="warnText" hidden>
+  <strong id="warnTitle">¿Estás seguro?</strong>
+  <p id="warnText">El layout contiene errores semánticos que pueden afectar su legibilidad.</p>
+  <ul id="warnList"></ul>
+  <div id="warnMinor"><p>También, menos importante:</p><ul id="warnMinorList"></ul></div>
+  <div><button id="warnCopy" type="button">Copiar igual <kbd></kbd></button><button id="warnBack" type="button">Revisar <kbd>Esc</kbd></button></div>
+</div>
+<div id="editor" hidden>
+  <div class="row"><label for="text">Texto que se ve</label><button id="exact" type="button"></button></div>
+  <textarea id="text" rows="2" spellcheck="false"></textarea>
+  <label for="note">Qué hace, o nota para el agente</label>
+  <textarea id="note" rows="2" spellcheck="false"></textarea>
+  <small>Enter guarda. Tab cambia de campo. Shift+Enter baja de línea. Esc cancela.</small>
+</div>
+<script src="core.js"></script>
+<script src="keys.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

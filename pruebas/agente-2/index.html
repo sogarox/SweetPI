@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Filo, barbería de barrio</title>
+<meta name="description" content="Cortes, barba y afeitado a navaja en la barbería El Filo. Mira los servicios y pide tu cita.">
+<style>
+  :root {
+    --azul: #1b3a94;
+    --azul-hondo: #122867;
+    --rojo: #c92a1c;
+    --rojo-hondo: #a31f13;
+    --loción: #d5ebf2;
+    --blanco: #fff;
+    --tinta: #17203a;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body, h1, h2, h3, p, dl, dd { margin: 0; }
+  body {
+    background: var(--blanco);
+    color: var(--tinta);
+    font: 400 17px/1.5 Bahnschrift, "DIN Alternate", "Roboto", system-ui, sans-serif;
+  }
+  h1, h2, h3, .marca {
+    font-family: Bahnschrift, "DIN Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+    font-stretch: 75%;
+    font-weight: 700;
+    color: var(--azul);
+  }
+  img { display: block; width: 100%; object-fit: cover; }
+  a { color: inherit; }
+  button {
+    height: 48px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--rojo);
+    color: var(--blanco);
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  button:hover { background: var(--rojo-hondo); }
+  :focus-visible { outline: 3px solid var(--rojo); outline-offset: 3px; }
+
+  /* Encabezado */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 80px;
+    padding: 16px 32px;
+  }
+  .marca { font-size: 34px; line-height: 32px; text-decoration: none; white-space: nowrap; }
+  nav { display: flex; justify-content: space-between; width: 39%; }
+  nav a { display: flex; align-items: center; height: 48px; text-decoration: none; white-space: nowrap; }
+  nav a:hover { color: var(--rojo); text-decoration: underline; text-underline-offset: 6px; }
+
+  /* Portada */
+  .portada {
+    display: grid;
+    grid-template-columns: 39fr 54fr;
+    gap: 32px;
+    padding: 32px;
+  }
+  .portada div { padding: 64px 16px 160px; }
+  .portada h1 { min-height: 96px; font-size: 54px; line-height: 48px; text-wrap: balance; }
+  .portada p { min-height: 96px; margin: 16px 0; font-size: 20px; line-height: 32px; }
+  .portada button { min-width: 31%; }
+  .portada img { height: 100%; min-height: 496px; }
+
+  /* Servicios */
+  .servicios {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 16px;
+    padding: 32px;
+    background: var(--loción);
+  }
+  .servicios h2 { grid-column: 1 / -1; min-height: 48px; font-size: 44px; line-height: 48px; }
+  .servicios article { grid-column: span 2; min-height: 304px; padding: 16px; background: var(--blanco); }
+  .servicios article img { height: 160px; margin-bottom: 16px; }
+  .servicios h3 { min-height: 40px; margin-bottom: 16px; font-size: 30px; line-height: 40px; }
+  .servicios p { min-height: 40px; font-size: 16px; line-height: 20px; }
+  .servicios .ancho { grid-column: span 3; min-height: 312px; padding-bottom: 80px; background: var(--azul); }
+  .servicios .ancho h3, .servicios .ancho p { color: var(--blanco); }
+  .servicios .ancho p { min-height: 160px; max-width: 34em; font-size: 20px; line-height: 32px; }
+
+  /* Horario y cita */
+  .visita {
+    display: grid;
+    grid-template-columns: 23fr 70fr;
+    gap: 32px;
+    padding: 32px;
+  }
+  aside { min-height: 376px; padding: 16px 0; }
+  aside dt { font-weight: 600; color: var(--azul); }
+  aside dd + dt { margin-top: 24px; }
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 376px;
+    padding: 16px;
+    background: var(--loción);
+  }
+  input, select {
+    width: 100%;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid #5d7690;
+    border-radius: 4px;
+    background: var(--blanco);
+    color: var(--tinta);
+    font: inherit;
+  }
+  input::placeholder { color: #55617a; opacity: 1; }
+  form button { align-self: flex-end; min-width: 16.5%; margin-top: 104px; }
+
+  /* Pie */
+  footer { min-height: 160px; padding: 32px; background: var(--azul-hondo); color: var(--blanco); font-size: 15px; }
+
+  @media (max-width: 1000px) {
+    nav { width: 50%; }
+    .portada { grid-template-columns: 1fr; }
+    .portada div { padding: 32px 0; }
+    .portada h1, .portada p { min-height: 0; }
+    .portada img { height: auto; min-height: 0; aspect-ratio: 780 / 496; }
+    .servicios article, .servicios .ancho { grid-column: 1 / -1; min-height: 0; }
+    .servicios .ancho { padding-bottom: 48px; }
+    .servicios .ancho p { min-height: 0; }
+    .visita { grid-template-columns: 1fr; }
+    aside { min-height: 0; }
+  }
+  @media (max-width: 600px) {
+    header { flex-wrap: wrap; padding: 16px; }
+    nav { width: 100%; }
+    .portada, .servicios, .visita { padding: 24px 16px; }
+    .portada h1 { font-size: 46px; line-height: 44px; }
+    form button { margin-top: 48px; }
+    footer { padding: 32px 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+  <header>
+    <a class="marca" href="#inicio">El Filo</a>
+    <nav aria-label="Principal">
+      <a href="#inicio">Inicio</a>
+      <a href="#servicios">Servicios</a>
+      <a href="#horario">Horario</a>
+      <a href="#cita">Citas</a>
+    </nav>
+  </header>
+
+  <section class="portada" id="inicio">
+    <div>
+      <h1>Tu barbería de siempre, a la vuelta de la casa</h1>
+      <p>Corte, barba y afeitado a navaja, con calma y buena conversación. Aparta tu hora y te esperamos con la silla lista.</p>
+      <button type="button" id="reservar">Reservar cita</button>
+    </div>
+    <img width="780" height="496" alt="Ilustración de una navaja de barbero abierta" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='780' height='496' viewBox='0 0 780 496'%3E%3Cdefs%3E%3Cpattern id='r' width='144' height='56' patternUnits='userSpaceOnUse' patternTransform='translate(0 440) skewX(-40)'%3E%3Crect width='144' height='56' fill='%23fff'/%3E%3Crect width='36' height='56' fill='%23c92a1c'/%3E%3Crect x='72' width='36' height='56' fill='%231b3a94'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='780' height='496' fill='%238ecbe0'/%3E%3Crect y='440' width='780' height='56' fill='url(%23r)'/%3E%3Cg transform='translate(385 366) rotate(-38)'%3E%3Cpath d='M-34 12 L70 12 Q88 14 96 24 L372 24 Q386 24 386 8 L380 -74 L104 -74 Q100 -18 66 -12 L-24 -10 Q-52 -14 -58 -34 Q-60 4 -34 12Z' fill='%23fff'/%3E%3Cpath d='M104 -74 L380 -74 L382 -46 L101 -46Z' fill='%23d5ebf2'/%3E%3Cpath d='M96 24 L372 24 Q386 24 386 8 L98 8Z' fill='%23b4c6d2'/%3E%3C/g%3E%3Cg transform='translate(385 366) rotate(27)'%3E%3Cpath d='M22 -20 Q34 0 20 22 Q-170 44 -352 16 Q-376 4 -362 -18 Q-346 -30 -326 -24 Q-160 2 22 -20Z' fill='%231b3a94'/%3E%3Ccircle r='8' fill='%23fff'/%3E%3Ccircle cx='-336' cy='-3' r='6' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E">
+  </section>
+
+  <section class="servicios" id="servicios">
+    <h2>Lo que hacemos</h2>
+    <article>
+      <img width="414" height="160" alt="Ilustración de unas tijeras" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='414' height='160' viewBox='0 0 414 160'%3E%3Crect width='414' height='160' fill='%238ecbe0'/%3E%3Cg transform='translate(190 80)'%3E%3Cg transform='rotate(-11)'%3E%3Cpath d='M-62 -7 L10 -12 L160 0 L10 9 L-62 7Z' fill='%23fff'/%3E%3Cellipse cx='-88' cy='0' rx='30' ry='21' fill='none' stroke='%231b3a94' stroke-width='12'/%3E%3C/g%3E%3Cg transform='rotate(11)'%3E%3Cpath d='M-62 -7 L10 -9 L160 0 L10 12 L-62 7Z' fill='%23eef7fa'/%3E%3Cellipse cx='-88' cy='0' rx='30' ry='21' fill='none' stroke='%231b3a94' stroke-width='12'/%3E%3C/g%3E%3Ccircle r='6' fill='%23c92a1c'/%3E%3C/g%3E%3C/svg%3E">
+      <h3>Corte clásico</h3>
+      <p>Tijera y máquina, con el cuello bien terminado.</p>
+    </article>
+    <article>
+      <img width="414" height="160" alt="Ilustración de una brocha de afeitar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='414' height='160' viewBox='0 0 414 160'%3E%3Crect width='414' height='160' fill='%23c92a1c'/%3E%3Cg transform='translate(207 80)'%3E%3Cpath d='M0 -24 Q60 -50 112 -40 Q134 0 112 40 Q60 50 0 24Z' fill='%23fff'/%3E%3Cpath d='M0 -24 Q30 -37 58 -42 Q66 0 58 42 Q30 37 0 24Z' fill='%23b4c6d2'/%3E%3Crect x='-22' y='-28' width='26' height='56' rx='4' fill='%23d5ebf2'/%3E%3Cpath d='M-22 -24 Q-48 -24 -58 -13 Q-78 -34 -116 -28 Q-134 0 -116 28 Q-78 34 -58 13 Q-48 24 -22 24Z' fill='%23122867'/%3E%3C/g%3E%3C/svg%3E">
+      <h3>Barba</h3>
+      <p>Perfilada, rebajada y con aceite al final.</p>
+    </article>
+    <article>
+      <img width="414" height="160" alt="Ilustración de una peinilla" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='414' height='160' viewBox='0 0 414 160'%3E%3Cdefs%3E%3Cpattern id='d' x='82' width='10' height='60' patternUnits='userSpaceOnUse'%3E%3Crect width='6' height='60' fill='%23fff'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='414' height='160' fill='%231b3a94'/%3E%3Cg transform='rotate(-6 207 80)'%3E%3Crect x='82' y='68' width='246' height='46' fill='url(%23d)'/%3E%3Cpath d='M66 58 Q66 44 82 44 L332 44 Q348 44 348 58 L348 114 L328 114 L328 72 L82 72 L82 114 L66 114Z' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E">
+      <h3>Corte para niños</h3>
+      <p>Sin afán y con paciencia, desde el primer corte.</p>
+    </article>
+    <article class="ancho">
+      <h3>Afeitado a navaja</h3>
+      <p>Toalla caliente, espuma batida a brocha y navaja con cuchilla nueva para cada cliente. Cerramos con toalla fría para calmar la piel.</p>
+    </article>
+    <article class="ancho">
+      <h3>Corte y barba</h3>
+      <p>Todo en la misma sentada. Primero el corte, después la barba, para que las dos cosas queden parejas y salgas listo para la semana.</p>
+    </article>
+  </section>
+
+  <section class="visita">
+    <aside id="horario" aria-label="Horario y dirección">
+      <dl>
+        <dt>Lunes a viernes</dt>
+        <dd>9:00 a. m. a 7:00 p. m.</dd>
+        <dt>Sábados</dt>
+        <dd>8:00 a. m. a 8:00 p. m.</dd>
+        <dt>Domingos</dt>
+        <dd>Cerrado</dd>
+        <dt>Dirección</dt>
+        <dd>Calle 12 # 8-40, frente al parque</dd>
+      </dl>
+    </aside>
+    <form id="cita" aria-label="Pedir cita">
+      <input type="text" name="nombre" aria-label="Nombre" placeholder="Nombre" autocomplete="name" required>
+      <input type="tel" name="telefono" aria-label="Teléfono" placeholder="Teléfono" autocomplete="tel" required>
+      <select name="servicio" aria-label="Servicio" required>
+        <option value="">Elige un servicio</option>
+        <option>Corte clásico</option>
+        <option>Barba</option>
+        <option>Corte para niños</option>
+        <option>Afeitado a navaja</option>
+        <option>Corte y barba</option>
+      </select>
+      <button type="submit">Pedir cita</button>
+    </form>
+  </section>
+
+  <footer>© 2026 Barbería El Filo. Todos los derechos reservados.</footer>
+
+  <script>
+    const cita = document.getElementById('cita');
+    document.getElementById('reservar').addEventListener('click', () => {
+      cita.scrollIntoView();
+      cita.elements.nombre.focus({ preventScroll: true });
+    });
+    // Falta conectar el envío a un servicio real.
+    cita.addEventListener('submit', (e) => {
+      e.preventDefault();
+      alert('Todavía no recibimos citas por la página. Acércate al local y te apartamos la hora.');
+    });
+  </script>
+</body>
+</html>
