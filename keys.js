@@ -1,6 +1,8 @@
 // Qué tecla hace qué. Sin DOM: guarda códigos físicos y un nombre para mostrar.
 (function(root){
-const NAMES={q:'ir al padre',w:'envolver',e:'estirar',r:'cambiar tag',t:'texto y nota',a:'agregar adentro',s:'dividir',d:'duplicar (sostén)',f:'fila o columna',g:'snap',z:'deshacer',x:'texto exacto o guía',c:'copiar',v:'ver todo',b:'alargar página',h:'mostrar teclas',hold:'no igualar'};
+const NAMES={q:'ir al padre',w:'envolver',e:'estirar',r:'cambiar tag',t:'texto y nota',a:'agregar adentro',s:'dividir',d:'duplicar (sostén)',f:'fila o columna',g:'snap',z:'deshacer',x:'texto exacto o guía',c:'copiar para el agente',v:'ver todo',b:'alargar página',m:'título siguiente',n:'título anterior',h:'mostrar teclas',hold:'no igualar'};
+// Lo que hace la misma tecla con Shift: la pista corta y el texto completo mientras lo sostienes.
+const SHIFT={q:['a los hijos','ir a los hijos'],e:['con los hijos','estirar con los hijos'],s:['en filas','dividir en filas'],z:['rehacer','rehacer'],b:['acortar','acortar página']};
 const defaults=()=>{const b={};for(let i=0;i<10;i++)b['tag'+i]={code:'Digit'+(i+1)%10,key:String((i+1)%10)};
   for(const a in NAMES)if(a!=='hold')b[a]={code:'Key'+a.toUpperCase(),key:a.toUpperCase()};b.hold={code:'Backquote',key:'º'};return b};
 // Letras, números y signos. El resto ya tiene un uso fijo o lo ocupa el navegador.
@@ -14,6 +16,6 @@ function rebind(b,action,code,key){if(!allowed(code))return null;const other=fin
 function valid(b){const d=defaults(),names=Object.keys(d);return!!b&&names.every(a=>b[a]&&allowed(b[a].code)&&typeof b[a].key==='string')&&new Set(names.map(a=>b[a].code)).size===names.length}
 // Completa una configuración guardada antes de que existiera una acción, sin tocar las demás.
 function upgrade(b){if(!b||typeof b!=='object')return b;const d=defaults();for(const a in d)if(!b[a]){const spare=[d[a],{code:'Backslash',key:'\\'},{code:'Slash',key:'/'},{code:'Minus',key:'-'}].find(o=>!find(b,o.code));if(spare)b[a]=spare}return b}
-const api={NAMES,upgrade,defaults,allowed,find,rebind,valid};
+const api={NAMES,SHIFT,upgrade,defaults,allowed,find,rebind,valid};
 if(typeof module!=='undefined')module.exports=api;else root.Keys=api;
 })(this);

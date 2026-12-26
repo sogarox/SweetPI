@@ -16,6 +16,12 @@ body{margin:0;height:100vh;display:flex;flex-direction:column;overflow:hidden;co
 .node.bad{border:calc(2.5px/var(--z)) dashed var(--action)}
 .node.bad.sel{border-style:dashed}
 .node.sel{border:calc(3px/var(--z)) solid var(--ink)}
+.swap{display:inline-grid;position:relative;z-index:1}
+.swap>*{grid-area:1/1}
+#cmds .swap{transform-origin:left center;max-width:calc(100% - 24px);vertical-align:top}
+.swap .other,.shifted .swap .plain,.shifted #tags small{visibility:hidden}
+.shifted .swap .other{visibility:visible}
+#level{display:inline-block;position:relative;z-index:1}
 .group{position:absolute;pointer-events:none;outline:calc(1.5px/var(--z)) dashed var(--ink)}
 .handle{position:absolute;width:calc(10px/var(--z));height:calc(10px/var(--z));margin:calc(-5px/var(--z));background:#fff;border:calc(2px/var(--z)) solid var(--ink)}
 .doomed{position:absolute;border:calc(3px/var(--z)) solid var(--action);background:color-mix(in srgb,var(--action) 30%,transparent)}
@@ -43,6 +49,7 @@ kbd{font:inherit;font-weight:700;margin-left:4px}
 #tags b{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 4px;border-radius:50%;background:var(--c);color:#fff;font-size:20px}
 #tags button.on b{outline:4px solid var(--ink);outline-offset:1px}
 #cmds{display:grid;grid-template-columns:repeat(5,auto);gap:3px 18px;align-content:center;font-size:14px}
+#cmds small{white-space:nowrap}
 #cmds kbd{display:inline-block;min-width:16px;margin:0 3px 0 0}
 #warn{position:fixed;left:50%;top:88px;transform:translateX(-50%);width:min(520px,92vw);background:#fff;border:2px solid var(--ink);border-radius:6px;padding:16px}
 #warn strong{font-size:20px}

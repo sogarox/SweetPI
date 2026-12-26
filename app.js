@@ -2,12 +2,12 @@ const C=Core,$=id=>document.getElementById(id),stage=$('stage'),pageEl=$('page')
 let doc=load(),sel=new Set(),undo=[],redo=[],view={x:0,y:0,z:1},snap=localStorage.getItem(STORE+'-snap')!=='0';
 let armed=null,held=null,used=false,lastTap={},chord=null,drag=null,mouse=null,space=false,alt=false,erase=false,msg='';
 let binds=loadKeys(),config=false,capture=null,sure=false,hold=false;
-let copying=null;
+let copying=null,fresh=new Set(),shifted=false;
 function loadKeys(){try{const b=Keys.upgrade(JSON.parse(localStorage.getItem(STORE+'-binds')));if(Keys.valid(b))return b}catch{}return Keys.defaults()}
 function load(){try{const d=JSON.parse(localStorage.getItem(STORE));if(d&&Array.isArray(d.nodes))return d}catch{}return C.create()}
 const chosen=()=>doc.nodes.filter(n=>sel.has(n.id));
 const pick=(...n)=>{sel=new Set(n.map(m=>m.id))};
-const label=t=>t==='h'?'h1':t;
+const label=t=>t==='h'?'h'+C.level(doc):t;
 const pt=e=>{const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left-view.x)/view.z,y:(e.clientY-r.top-view.y)/view.z}};
 const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(doc))}catch{msg='No se pudo guardar en este navegador'}sync()};
 // Abierto desde el servidor local, deja el layout donde el MCP lo lee. En otro lado no envía nada.
@@ -36,7 +36,7 @@ function draw(){
   const on=snap!==alt;$('snap').setAttribute('aria-pressed',on);$('snap').innerHTML=`Snap ${on?'activado':'apagado'} <kbd></kbd>`;$('snap').querySelector('kbd').textContent=binds.g.key;
   const wait={s:'Dividir en columnas: 2 al 9',S:'Dividir en filas: 2 al 9',a:'Agregar adentro: elige un tag',r:'Cambiar tag: elige el nuevo'};
   $('state').textContent=config?msg||(capture?`Presiona la tecla nueva para: ${title(capture)}. Esc cancela`:'Haz clic en lo que quieras cambiar'):copying&&!erase?dest:hold?msg||`Sin igualar: ${binds.f.key} cambia filas por columnas y conserva las proporciones`:erase?doomed?eraseText(doomed):'Borrar: haz clic en un bloque o arrastra por encima':chord?wait[chord]:msg||(armed?`${label(armed)}: arrastra, o haz clic para llenar el hueco`:one.length===1&&tips.has(one[0].id)?tips.get(one[0].id).text:one.length>1?`${one.length} seleccionados`:one.length?`${C.name(one[0])}  ${Math.round(one[0].w)} x ${Math.round(one[0].h)}`:doc.nodes.length?'':`Presiona ${binds.tag1.key} y arrastra en la página`);
-  document.querySelectorAll('#tags button').forEach(b=>b.classList.toggle('on',b.dataset.a===armed||b.dataset.b===armed));
+  showLevel();document.querySelectorAll('#tags button').forEach(b=>b.classList.toggle('on',b.dataset.a===armed||b.dataset.b===armed));
 }
 // Duplicar: mientras sostienes la tecla, la flecha sigue al mouse y el clic pone la copia de ese lado.
 const SIDES={right:['a la derecha',0],down:['abajo',90],left:['a la izquierda',180],up:['arriba',270]};
@@ -79,7 +79,7 @@ stage.addEventListener('pointerdown',e=>{
   if(armed){const L=lines(new Set());drag={type:'draw',L,a:snapped(p,L),raw:p};return draw()}
   const h=e.target.dataset?.h,before=JSON.stringify(doc);
   if(h){const s=chosen(),solo=C.resizer(doc,s,h),whole=C.resizer(doc,s,h,true);drag={type:'size',h,solo,whole,all:e.shiftKey,before,L:lines(new Set(whole.nodes)),p};return}
-  const n=C.hit(doc,p);
+  const n=C.hit(doc,p);fresh.clear();
   if(!n){if(!e.shiftKey)sel.clear();drag={type:'marquee',p,keep:new Set(sel)};return draw()}
   if(e.shiftKey){sel.has(n.id)?sel.delete(n.id):sel.add(n.id);return draw()}
   if(!sel.has(n.id))pick(n);
@@ -103,14 +103,14 @@ function move(e){const p=pt(e),g=[];
   guides(g);draw()}
 function finish(){if(!drag)return;const d=drag;drag=null;if(d.type==='size')msg='';ghost.hidden=true;$('marquee').hidden=true;guides([]);
   if(d.type==='draw'){const tag=armed;used=true;if(!held)armed=null;
-    if(d.far&&d.r.w>=8&&d.r.h>=8)edit(()=>{pick(C.add(doc,tag,d.r));return true});else if(!d.far)drop(tag,d.raw);else msg='Muy pequeño, arrastra más'}
+    if(d.far&&d.r.w>=8&&d.r.h>=8)edit(()=>{pick(C.add(doc,tag,d.r));fresh=new Set(sel);return true});else if(!d.far)drop(tag,d.raw);else msg='Muy pequeño, arrastra más'}
   else if(d.go){undo.push(d.before);redo=[];save()}
   draw()}
 function cancel(){if(drag?.before){doc=JSON.parse(drag.before)}drag=null;armed=chord=copying=null;ghost.hidden=true;$('marquee').hidden=true;guides([])}
 stage.addEventListener('pointerup',finish);stage.addEventListener('pointercancel',()=>{cancel();draw()});
 stage.addEventListener('contextmenu',e=>{if(e.ctrlKey)e.preventDefault()});
 stage.addEventListener('wheel',e=>{e.preventDefault();if(drag)return;if(e.ctrlKey){const r=stage.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,z=clamp(view.z*Math.exp(-e.deltaY*.0015),.1,4),k=z/view.z;view={z,x:x-(x-view.x)*k,y:y-(y-view.y)*k}}else if(e.shiftKey)view.x-=e.deltaY||e.deltaX;else{view.x-=e.deltaX;view.y-=e.deltaY}draw()},{passive:false});
-function drop(tag,p){edit(()=>{if(p.x<0||p.y<0||p.x>doc.w||p.y>doc.h)return false;const n=C.drop(doc,tag,p);if(n)pick(n);return !!n},'Ahí no hay hueco')}
+function drop(tag,p){edit(()=>{if(p.x<0||p.y<0||p.x>doc.w||p.y>doc.h)return false;const n=C.drop(doc,tag,p);if(n){pick(n);fresh=new Set(sel)}return !!n},'Ahí no hay hueco')}
 
 function digit(i,shift,repeat,code){const tag=(shift?C.ALT:C.BANK)[i];if(repeat)return;msg='';
   if(chord){const c=chord;chord=null;if(c==='a')return append(tag);if(c==='r')return retag(tag);return split(i===9?10:i+1,c==='S')}
@@ -118,10 +118,31 @@ function digit(i,shift,repeat,code){const tag=(shift?C.ALT:C.BANK)[i];if(repeat)
   const now=performance.now(),twice=lastTap.tag===tag&&now-lastTap.t<300;lastTap=twice?{}:{tag,t:now};
   if(twice){armed=null;held=null;return mouse?drop(tag,pt(mouse)):append(tag)}
   armed=tag;held=code;used=false;draw()}
-function append(tag){edit(()=>{const s=chosen(),t=s.length?s:[null];if(s.some(n=>!C.isBox(n)))return false;for(const p of t){const n=C.append(doc,tag,p);if(!n)return false;if(tag==='h'&&t.length>1)n.level=2}return true},'No cabe ahí adentro')}
-function retag(tag){edit(()=>{const s=chosen();if(!s.length)return false;s.forEach(n=>{if(tag==='h')n.level=n.tag==='h'?n.level%6+1:2;else delete n.level;n.tag=tag});return true},'Selecciona algo primero')}
+function append(tag){edit(()=>{const s=chosen(),t=s.length?s:[null],v=Math.max(2,C.level(doc));if(s.some(n=>!C.isBox(n)))return false;for(const p of t){const n=C.append(doc,tag,p);if(!n)return false;if(tag==='h'&&t.length>1)n.level=v}return true},'No cabe ahí adentro')}
+function retag(tag){edit(()=>{const s=chosen();if(!s.length)return false;const v=Math.max(s.length>1?2:1,C.level(doc));s.forEach(n=>{if(tag==='h')n.level=v;else delete n.level;n.tag=tag});if(tag==='h')doc.level=Math.max(2,v);return true},'Selecciona algo primero')}
 function split(c,rows){edit(()=>{const s=chosen();if(!s.length||c<2)return false;const out=[];for(const n of s){const r=C.split(doc,n,c,rows);if(!r)return false;out.push(...r)}pick(...out);return true},'Selecciona un bloque vacío y divide en 2 o más')}
 const need='Selecciona algo primero';
+// Cambia el nivel con que salen los títulos y el de los elegidos. Uno recién dibujado no cambia:
+// así puedes dibujar un h1, avanzar y seguir con el h2 sin soltar la selección.
+function setLevel(step){const t=chosen().filter(n=>n.tag==='h'&&!fresh.has(n.id)),v=clamp((t.length?t[0].level:C.level(doc))+step,1,6);
+  if(t.some(n=>n.level!==v))return edit(()=>{t.forEach(n=>n.level=v);doc.level=v;return`Ahora es h${v}. Los próximos también`});
+  msg=v===C.level(doc)?`Ya está en h${v}`:`Los próximos títulos serán h${v}`;doc.level=v;save();draw()}
+// El nivel actual se ve bajo la tecla del título y da un salto al cambiar.
+function showLevel(){const e=$('level'),t='h'+C.level(doc);if(!e||e.textContent===t)return;e.textContent=t;play(e,HOP,260)}
+function play(e,frames,duration){e.getAnimations().forEach(a=>a.cancel());if(!matchMedia('(prefers-reduced-motion: reduce)').matches)e.animate(frames,{duration})}
+const HOP=[{transform:'none',easing:'cubic-bezier(.2,.8,.4,1)'},{transform:'translateY(-5px) scale(1.15)',offset:.4,easing:'cubic-bezier(.6,0,.8,.4)'},{transform:'translateY(0) scale(1.12,.82)',offset:.8},{transform:'none'}];
+// Con Shift cambian muchos a la vez, así que se mueven apenas.
+const SLIDE=[{opacity:.3,transform:'translateY(3px)',easing:'ease-out'},{opacity:1,transform:'none'}];
+// Mientras sostienes Shift, las teclas que hacen otra cosa muestran su otra función.
+function setShift(v){if(shifted===v)return;shifted=v;$('keys').classList.toggle('shifted',v);document.querySelectorAll('#keys .swap').forEach(e=>play(e,SLIDE,200))}
+// Portapapeles de bloques, aparte del que usa el agente. Se guarda para pegar también tras recargar.
+const blocks=n=>n===1?'1 bloque':`${n} bloques`;
+function copyBlocks(cut){if(!sel.size){msg=need;return draw()}const items=C.clip(doc,chosen()),tops=sel.size;
+  try{localStorage.setItem(STORE+'-clip',JSON.stringify(items))}catch{msg='No se pudo copiar en este navegador';return draw()}
+  if(cut)CMD.erase();msg=`${blocks(tops)} ${cut?'cortado':'copiado'}${tops===1?'':'s'}. Ctrl+V pega donde esté el mouse`;draw()}
+function pasteBlocks(){let items=[];try{items=JSON.parse(localStorage.getItem(STORE+'-clip'))||[]}catch{}
+  if(!items.length){msg='No hay bloques copiados. Usa Ctrl+C';return draw()}
+  edit(()=>{const s=chosen(),b=s.length&&C.bounds(s),p=mouse?pt(mouse):b?{x:b.x+b.w/2,y:b.y+b.h/2}:{x:doc.w/2,y:doc.h/2},out=C.paste(doc,items,p);if(!out)return false;const inner=new Set(out.flatMap(n=>C.descendants({...doc,nodes:out},n)));pick(...out.filter(n=>!inner.has(n)));return true},`No hay espacio libre para pegarlo. ${binds.b.key} alarga la página`)}
 const CMD={
   q(){const s=chosen(),p=[...new Set(s.map(n=>C.parent(doc,n)).filter(Boolean))];if(p.length)pick(...p);draw()},
   Q(){const k=chosen().flatMap(n=>C.children(doc,n));if(k.length)pick(...k);draw()},
@@ -151,7 +172,7 @@ function review(){closeWarn();const ids=new Set(C.lint(doc).filter(t=>t.grave).m
 $('warnCopy').onclick=()=>{closeWarn();send()};$('warnBack').onclick=review;
 async function send(minor=0){const text=C.exportText(doc);let ok=true;
   try{await navigator.clipboard.writeText(text)}catch{const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();ok=document.execCommand('copy');t.remove()}
-  msg=ok?'Copiado. Pégalo en tu agente'+(minor?minor===1?'. Quedó 1 aviso leve':`. Quedaron ${minor} avisos leves`:''):'El navegador bloqueó la copia';draw()}
+  msg=ok?'Layout copiado para el agente. Pégalo en su chat'+(minor?minor===1?'. Quedó 1 aviso leve':`. Quedaron ${minor} avisos leves`:''):'El navegador bloqueó la copia';draw()}
 let editing=null;
 // Con varios bloques, un campo solo se guarda si lo cambias, para no pisar los demás.
 function openEditor(){const s=chosen();if(!s.length){msg=need;return draw()}
@@ -168,18 +189,21 @@ $('editor').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter
 addEventListener('keydown',e=>{
   if(!$('editor').hidden)return;
   if(config){if(capture){e.preventDefault();assign(e)}else if(e.key==='Escape')leaveConfig();return}
+  if(e.key==='Shift')setShift(true);
   // La acción que tiene esa tecla: 'tag0' a 'tag9' o la letra original del comando.
   const k=Keys.find(binds,e.code);
   // Con el aviso abierto: C copia igual, Esc revisa, y cualquier otra tecla sigue de largo.
   if(!$('warn').hidden){if(e.repeat||['Tab','Enter',' ','Shift','Control','Alt','Meta'].includes(e.key)||e.ctrlKey||e.metaKey)return;if(k==='c'){e.preventDefault();closeWarn();return send()}if(e.key==='Escape')return review();closeWarn()}
   if(e.key==='AltGraph'){setErase(false);return}
   if(e.key==='Control'){if(!e.repeat)setErase(true);return}
-  if(e.ctrlKey||e.metaKey){if(e.code==='KeyZ'&&!drag){e.preventDefault();CMD[e.shiftKey?'Z':'z']()}return}
+  if(e.ctrlKey||e.metaKey){if(e.code==='KeyZ'&&!drag){e.preventDefault();CMD[e.shiftKey?'Z':'z']()}
+    const f={KeyC:()=>copyBlocks(),KeyX:()=>copyBlocks(true),KeyV:pasteBlocks}[e.code];if(f&&!drag&&!e.shiftKey&&!e.altKey){e.preventDefault();if(!e.repeat){erase=false;f()}}return}
   if(k==='hold'){e.preventDefault();if(!hold){hold=true;msg='';draw()}return}
   if(e.key==='Shift'&&drag?.type==='size'){drag.all=true;return move(mouse)}
   if(e.key==='Alt'){e.preventDefault();if(!alt){alt=true;drag&&move(mouse);draw()}return}
   // Al dividir, los números cuentan siempre como números, aunque tengan otra acción.
   if((chord==='s'||chord==='S')&&/^Digit\d$/.test(e.code)){e.preventDefault();if(e.repeat)return;const c=chord;chord=null;msg='';return split(+e.code[5]||10,c==='S')}
+  if(k==='m'||k==='n'){e.preventDefault();if(e.repeat||drag&&drag.type!=='draw')return;chord=null;setLevel(k==='m'?1:-1);drag&&move(mouse);return}
   if(k.startsWith('tag')){e.preventDefault();return digit(+k[3],e.shiftKey,e.repeat,e.code)}
   if(e.code==='Space'&&document.activeElement===document.body){e.preventDefault();space=true;return draw()}
   if(e.key==='Escape'){if(drag||armed||chord||copying)cancel();else sel.clear();msg='';return draw()}
@@ -187,7 +211,7 @@ addEventListener('keydown',e=>{
   if(drag)return;
   if(k==='d'){e.preventDefault();if(e.repeat)return;armed=chord=null;msg='';if(sel.size)copying={dir:null,used:false};else msg=need;return draw()}
   if(copying){const dir={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];e.preventDefault();if(dir)copyTo(dir);return}
-  if(e.key==='Tab'&&doc.nodes.length&&document.activeElement===document.body){e.preventDefault();const n=chosen()[0],s=C.children(doc,n?C.parent(doc,n):null).sort((a,b)=>a.y-b.y||a.x-b.x);pick(n?s[(s.indexOf(n)+(e.shiftKey?-1:1)+s.length)%s.length]:s.at(e.shiftKey?-1:0));return draw()}
+  if(e.key==='Tab'&&doc.nodes.length&&document.activeElement===document.body){e.preventDefault();fresh.clear();const n=chosen()[0],s=C.children(doc,n?C.parent(doc,n):null).sort((a,b)=>a.y-b.y||a.x-b.x);pick(n?s[(s.indexOf(n)+(e.shiftKey?-1:1)+s.length)%s.length]:s.at(e.shiftKey?-1:0));return draw()}
   if(e.key==='Enter'&&document.activeElement===document.body){e.preventDefault();return openEditor()}
   if(e.key==='Delete'||e.key==='Backspace'){if(!e.repeat)e.shiftKey&&e.key==='Delete'?CMD.clear():CMD.erase();return}
   const a={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
@@ -197,6 +221,7 @@ addEventListener('keydown',e=>{
   if(!k||(e.repeat&&k!=='z'))return;const f=CMD[e.shiftKey?k.toUpperCase():k]||CMD[k];if(f){e.preventDefault();chord=null;msg='';f()}
 });
 addEventListener('keyup',e=>{
+  if(e.key==='Shift')setShift(false);
   if(e.key==='Control')setErase(false);
   if(e.key==='Shift'&&drag?.type==='size'){drag.all=false;move(mouse)}
   if(e.key==='Alt'){e.preventDefault();alt=false;drag&&move(mouse);draw()}
@@ -205,7 +230,7 @@ addEventListener('keyup',e=>{
   if(e.code==='Space'){space=false;draw()}
   if(e.code===held){held=null;if(used&&!drag){armed=null;draw()}}
 });
-addEventListener('blur',()=>{alt=space=erase=hold=false;copying=null;held=null;draw()});
+addEventListener('blur',()=>{setShift(false);alt=space=erase=hold=false;copying=null;held=null;draw()});
 addEventListener('resize',fit);
 
 // Cambiar teclas es un modo aparte: fuera de él, ningún clic mueve una tecla.
@@ -220,12 +245,14 @@ function assign(e){if(['Shift','Control','Alt','AltGraph','Meta'].includes(e.key
   capture=null;msg=`${a.startsWith('tag')?title(a):title(a)[0].toUpperCase()+title(a).slice(1)} ahora es ${binds[a].key}`+(other?`, y ${title(other)} pasó a ${binds[other].key}`:'');saveKeys();panel();draw()}
 function choose(a){sure=false;capture=capture===a?null:a;msg='';panel();draw()}
 function panel(){
+  // Los dos textos ocupan el mismo lugar, así el panel no se mueve al cambiar.
+  const swap=(plain,other)=>{const s=el('span',null,'swap'),a=el('span',null,'plain');a.append(...plain);s.append(a,el('span',other,'other'));return s};
   const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
   $('tags').replaceChildren(...C.BANK.map((t,i)=>{const a='tag'+i,b=el('button',null,C.kind(t)+(capture===a?' capture':''));b.type='button';b.dataset.a=t;b.dataset.b=C.ALT[i];
-    b.append(el('b',binds[a].key),t==='h'?'h1-h6':t,el('br'),el('small','⇧ '+C.ALT[i]));
+    const name=el('span',label(t));if(t==='h')name.id='level';b.append(el('b',binds[a].key),swap([name],C.ALT[i]),el('br'),el('small','⇧ '+C.ALT[i]));
     b.onclick=e=>{b.blur();if(config)return choose(a);if(chord)digit(i,e.shiftKey);else{armed=(e.shiftKey?C.ALT:C.BANK)[i];used=false;held=null;draw()}};return b}));
-  $('cmds').replaceChildren(...Object.keys(Keys.NAMES).map(a=>{const b=el(config?'button':'div',null,capture===a?'capture':'');b.append(el('kbd',binds[a].key),title(a));if(config){b.type='button';b.onclick=()=>{b.blur();choose(a)}}return b}));
-  if(!config){const d=el('div');d.append(el('kbd','Ctrl'),'sostén para borrar');const u=el('div');u.append(el('kbd','Shift'),'al estirar, incluye los hijos');$('cmds').append(d,u)}
+  $('cmds').replaceChildren(...Object.keys(Keys.NAMES).map(a=>{const b=el(config?'button':'div',null,capture===a?'capture':'');const alt=Keys.SHIFT[a];b.append(el('kbd',binds[a].key),alt?swap([title(a)+' ',el('small','⇧ '+alt[0])],alt[1]):title(a));if(config){b.type='button';b.onclick=()=>{b.blur();choose(a)}}return b}));
+  if(!config){const d=el('div');d.append(el('kbd','Ctrl'),'sostén para borrar');const u=el('div');u.append(el('kbd','Shift'),'al estirar, incluye los hijos');$('cmds').append(d,u,...[['Ctrl+C','copiar bloques'],['Ctrl+X','cortar bloques'],['Ctrl+V','pegar bloques']].map(([k,t])=>{const e=el('div');e.append(el('kbd',k),t);return e}))}
   $('copy').querySelector('kbd').textContent=$('warnCopy').querySelector('kbd').textContent=binds.c.key;$('help').querySelector('kbd').textContent=binds.h.key;
   $('keys').classList.toggle('config',config);$('config').textContent=config?'Listo':'Cambiar teclas';$('resetKeys').textContent=sure?'¿Seguro? Se pierden tus cambios':'Volver a las originales';
   $('resetKeys').hidden=!config;for(const id of ['snap','copy','help'])$(id).hidden=config}

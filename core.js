@@ -20,8 +20,10 @@ const children=(d,p)=>d.nodes.filter(n=>n!==p&&parent(d,n)===p);
 function descendants(d,p){const out=[];(function go(q){children(d,q).forEach(c=>{out.push(c);go(c)})})(p);return out}
 function hit(d,pt,boxes){let best=null;d.nodes.forEach(n=>{if((boxes&&!isBox(n))||pt.x<n.x||pt.y<n.y||pt.x>n.x+n.w||pt.y>n.y+n.h)return;
   if(!best||n.w*n.h<=best.w*best.h)best=n});return best}
+// Nivel con el que sale el próximo título. Después de un h1 pasa a h2, porque una página lleva uno solo.
+const level=d=>d.level||(d.nodes.some(m=>m.tag==='h'&&m.level===1)?2:1);
 function add(d,tag,r,at){const n={id:d.next++,tag,x:r.x,y:r.y,w:r.w,h:r.h,note:''};
-  if(tag==='h')n.level=d.nodes.some(m=>m.tag==='h'&&m.level===1)?2:1;
+  if(tag==='h'){n.level=level(d);d.level=Math.max(2,n.level)}
   d.nodes.splice(at??d.nodes.length,0,n);return n}
 function place(n,r,kids){const o={x:n.x,y:n.y,w:n.w,h:n.h};
   kids.forEach(k=>{k.x=r.x+(k.x-o.x)*r.w/o.w;k.y=r.y+(k.y-o.y)*r.h/o.h;k.w*=r.w/o.w;k.h*=r.h/o.h});Object.assign(n,r);delete n.grew}
@@ -122,6 +124,16 @@ function copySpot(d,ns,dir){const up=n=>{for(let p=parent(d,n);p;p=parent(d,p))i
     if(!block.length)return{tops,dx:side?v:0,dy:side?0:v,rect:{...b,[ax]:b[ax]+v}};v=sign>0?Math.max(...block):Math.min(...block)}return null}
 function duplicate(d,ns,dir){const s=copySpot(d,ns,dir);if(!s)return null;const all=new Set(s.tops.flatMap(n=>[n,...descendants(d,n)])),out=[];
   d.nodes.filter(n=>all.has(n)).forEach(n=>{const m={...n,id:d.next++,x:n.x+s.dx,y:n.y+s.dy};d.nodes.push(m);if(s.tops.includes(n))out.push(m)});return out}
+// Copia los bloques elegidos con todo lo que llevan adentro.
+function clip(d,ns){const all=new Set(ns.flatMap(n=>[n,...descendants(d,n)]));return d.nodes.filter(n=>all.has(n)).map(n=>({...n}))}
+// Pega cerca de un punto: en el contenedor de abajo si cabe, y si no, en el que lo rodea. Nunca encima de otro bloque.
+function paste(d,items,pt){if(!items.length)return null;const b=bounds(items),at={x:Math.min(d.w,Math.max(0,pt.x)),y:Math.min(d.h,Math.max(0,pt.y))};
+  for(let p=hit(d,at,true);;p=parent(d,p)){const o=rectOf(d,p),pad=p?GAP:0,x0=o.x+pad,y0=o.y+pad,x1=o.x+o.w-pad-b.w,y1=o.y+o.h-pad-b.h;
+    if(x1>=x0-E&&y1>=y0-E){const near=(v,a,z)=>Math.max(a,Math.min(z,v)),x=near(Math.round((at.x-b.w/2)/8)*8,x0,x1),y=near(Math.round((at.y-b.h/2)/8)*8,y0,y1),k=children(d,p);
+      const xs=[x,x0,...k.flatMap(s=>[s.x-GAP-b.w,s.x+s.w+GAP,s.x])],ys=[y,y0,...k.flatMap(s=>[s.y-GAP-b.h,s.y+s.h+GAP,s.y])];let best=null;
+      for(const X of new Set(xs))for(const Y of new Set(ys)){if(X<x0-E||Y<y0-E||X>x1+E||Y>y1+E)continue;const far=Math.hypot(X-x,Y-y);if(best&&far>=best.far)continue;const q={x:X,y:Y,w:b.w,h:b.h};if(!k.some(s=>hits(s,q)))best={x:X,y:Y,far}}
+      if(best)return items.map(n=>{const m={...n,id:d.next++,x:n.x-b.x+best.x,y:n.y-b.y+best.y};d.nodes.push(m);return m})}
+    if(!p)return null}}
 function resizePage(d,delta){const foot=d.nodes.filter(n=>n.tag==='footer'&&!parent(d,n)&&Math.abs(n.y+n.h-d.h)<1),move=new Set(foot.flatMap(n=>[n,...descendants(d,n)]));
   const footH=Math.max(0,...foot.map(n=>n.h)),low=Math.max(0,...d.nodes.filter(n=>!move.has(n)).map(n=>n.y+n.h))+footH;
   const h=Math.ceil(Math.max(320,low,d.h+delta)-E),dy=h-d.h;move.forEach(n=>n.y+=dy);d.h=h;return dy}
@@ -184,6 +196,6 @@ ${out.join('\n')}
 </body>
 \`\`\`
 `}
-const api={BANK,ALT,GAP,isBox,kind,inside,hits,create,parent,children,descendants,hit,add,place,grow,drop,append,split,wrap,flow,transpose,bounds,resizer,copySpot,duplicate,resizePage,name,lint,exportText};
+const api={BANK,ALT,GAP,isBox,kind,inside,hits,create,parent,children,descendants,hit,level,add,place,grow,drop,append,split,wrap,flow,transpose,bounds,resizer,copySpot,duplicate,clip,paste,resizePage,name,lint,exportText};
 if(typeof module!=='undefined')module.exports=api;else root.Core=api;
 })(this);

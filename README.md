@@ -75,7 +75,9 @@ Estas son las teclas originales. Dependen de su posición física, así que no c
 | Q | Seleccionar el padre | Seleccionar los hijos |
 | W | Envolver la selección en un `div` | |
 | E | Estirar hasta llenar el espacio libre | Estirar junto con el contenido |
-| R y número | Cambiar el tag. En un título, `R6` avanza el nivel | |
+| R y número | Cambiar el tag. `R6` usa el nivel de título actual | |
+| M | Pasar al siguiente nivel de título, hasta `h6` | |
+| N | Volver al nivel anterior, hasta `h1` | |
 | T o Enter | Escribir el texto que se ve y la nota para el agente | |
 | A y número | Agregar adentro de cada bloque seleccionado, o en la página si no hay selección | |
 | S y número | Dividir en columnas (0 es 10) | Dividir en filas |
@@ -86,10 +88,14 @@ Estas son las teclas originales. Dependen de su posición física, así que no c
 | X | Cambiar el texto entre exacto y de guía | |
 | º sostenida y F | Cambiar filas por columnas conservando las proporciones | |
 | Suprimir | Borrar la selección | Limpiar la página |
-| C | Copiar para el agente | |
+| C | Copiar el layout completo para el agente | |
+| Ctrl+C, Ctrl+X | Copiar o cortar los bloques seleccionados | |
+| Ctrl+V | Pegar los bloques donde esté el mouse | |
 | V | Ver toda la página | |
 | B | Alargar la página 256 px | Acortarla |
 | H | Mostrar u ocultar las teclas en pantalla | |
+
+Mientras sostienes Shift, el panel cambia solo los textos de las teclas que hacen otra cosa.
 
 ### Mover, seleccionar y navegar
 
@@ -106,6 +112,14 @@ Estas son las teclas originales. Dependen de su posición física, así que no c
 | Rueda, o Espacio y arrastrar | Desplazar el lienzo |
 | Ctrl+rueda | Zoom |
 | Esc | Cancelar la acción en curso o soltar la selección |
+
+### Nivel de los títulos
+
+Debajo del 6 se ve el nivel con el que va a salir el próximo título. **M** avanza y **N** retrocede, también mientras dibujas.
+
+- Después de dibujar un `h1` pasa solo a `h2`, porque una página lleva un solo `h1`.
+- Si haces clic en un título, M y N también lo cambian a él.
+- Un título recién dibujado no cambia aunque siga seleccionado. Así dibujas uno, cambias de nivel y sigues con el próximo.
 
 ### Cambiar el tamaño
 
@@ -125,9 +139,18 @@ Sostén **D** con algo seleccionado. Una flecha apunta hacia el lado del mouse (
 - **Si no cabe:** la flecha se pone roja.
 - **Soltar D sin hacer clic:** no copia nada.
 
+### Copiar y pegar bloques
+
+C y Ctrl+C son cosas distintas. **C** copia el layout completo como texto, para el agente. **Ctrl+C** copia solo los bloques seleccionados, para pegarlos dentro de SweetPI, y no toca lo que copiaste con C.
+
+- Los bloques se copian con todo lo que tienen adentro: textos, notas y niveles.
+- Ctrl+V los pega en el contenedor que esté debajo del mouse. Si no caben ahí, busca en el que lo rodea.
+- Nunca caen encima de otro bloque: van al espacio libre más cercano.
+- Siguen copiados aunque recargues la página.
+
 ### Modo borrado
 
-Sostén **Ctrl** y el cursor borra. Al soltarlo, todo vuelve a la normalidad.
+Sostén **Ctrl** y el cursor borra. Al soltarlo, todo vuelve a la normalidad. Ctrl+C, Ctrl+X, Ctrl+V y Ctrl+Z funcionan normal.
 
 - **Pasar por encima:** marca en rojo lo que se va a borrar, y la barra dice cuántos bloques hay adentro.
 - **Clic:** borra ese bloque con todo su contenido.
