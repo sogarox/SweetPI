@@ -25,6 +25,30 @@ No es un constructor de páginas ni un editor de diagramas. No produce el sitio 
 
 No hay que instalar nada y no usa servidor.
 
+## Conectarlo a un agente (MCP)
+
+Con el MCP, el agente lee el layout sin que lo copies. Necesitas [Node.js](https://nodejs.org) y un agente que acepte servidores MCP locales. Agrega esto a su configuración, con la ruta donde tengas SweetPI:
+
+```json
+{
+  "mcpServers": {
+    "sweetpi": { "command": "node", "args": ["C:/ruta/a/SweetPI/mcp.js"] }
+  }
+}
+```
+
+1. Reinicia el agente. Al arrancar, abre SweetPI en [localhost:4173](http://localhost:4173).
+2. Dibuja ahí. La barra dice **Listo para el agente** cuando el layout quedó guardado.
+3. Pídele: "haz esta página con mi layout de SweetPI".
+
+El agente tiene una sola herramienta, `get_layout`, y es de solo lectura. Recibe lo mismo que copia C, más los avisos semánticos.
+
+- El layout queda en `.sweetpi/layout.json`, dentro de tu carpeta de usuario. Solo se guarda el último.
+- Todo pasa en tu equipo. El servidor no acepta conexiones de otros equipos ni de otras páginas web.
+- Funciona solo desde `localhost:4173`. En GitHub Pages o abriendo `index.html` directo, usa C para copiar.
+- Cada dirección guarda su propio layout en el navegador: lo que dibujes en una no aparece en otra.
+- `SWEETPI_PORT` cambia el puerto.
+
 ## Controles
 
 Estas son las teclas originales. Dependen de su posición física, así que no cambian con el idioma del teclado, y [se pueden cambiar](#cambiar-teclas).
@@ -246,7 +270,6 @@ Son instrucciones para el agente y no deben quedar en el código final.
 - [ ] ¿Qué teclas de la mano izquierda estorban o sobran?
 - [ ] ¿Qué avisos cambian de nivel, sobran o faltan?
 - [ ] ¿Cómo se maneja móvil: otra página, o reglas sobre la misma?
-- [ ] ¿El agente lee por copiar y pegar, por archivo o por MCP?
 - [ ] ¿Solo web, o también escritorio?
 
 ## Código
@@ -259,12 +282,15 @@ Son HTML, CSS y JavaScript sin dependencias.
 | `app.js` | Teclado, mouse, snapping y dibujo en pantalla |
 | `keys.js` | Teclas asignadas e intercambios, sin interfaz |
 | `style.css` | Estilos |
+| `server.js` | Servidor local que sirve la página y guarda el último layout |
+| `mcp.js` | MCP que le entrega el layout al agente |
 | `core.test.js` | Pruebas de `core.js` y `keys.js` |
+| `mcp.test.js` | Pruebas del servidor y del MCP |
 
 Para correr las pruebas, con Node instalado:
 
 ```powershell
-node --test core.test.js
+node --test core.test.js mcp.test.js
 ```
 
 ## Licencia

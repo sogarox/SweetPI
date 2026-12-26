@@ -9,7 +9,11 @@ const chosen=()=>doc.nodes.filter(n=>sel.has(n.id));
 const pick=(...n)=>{sel=new Set(n.map(m=>m.id))};
 const label=t=>t==='h'?'h1':t;
 const pt=e=>{const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left-view.x)/view.z,y:(e.clientY-r.top-view.y)/view.z}};
-const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(doc))}catch{msg='No se pudo guardar en este navegador'}};
+const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(doc))}catch{msg='No se pudo guardar en este navegador'}sync()};
+// Abierto desde el servidor local, deja el layout donde el MCP lo lee. En otro lado no envía nada.
+const LOCAL=location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname);let syncing=0;
+function sync(){if(!LOCAL)return;clearTimeout(syncing);syncing=setTimeout(async()=>{let ok=false;try{ok=(await fetch('/layout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(doc)})).ok}catch{}
+  $('synced').hidden=false;$('synced').textContent=ok?'Listo para el agente':'Sin conexión con el agente'},250)}
 // fn devuelve false si no hizo nada; así no ensucia el historial.
 function edit(fn,fail){const before=JSON.stringify(doc);const ok=fn();if(ok===false||ok==null){doc=JSON.parse(before);msg=fail||'';}else{undo.push(before);if(undo.length>200)undo.shift();redo=[];msg=typeof ok==='string'?ok:'';save()}draw()}
 function travel(from,to,none){if(!from.length){msg=none;return draw()}const h=doc.h;to.push(JSON.stringify(doc));doc=JSON.parse(from.pop());sel=new Set([...sel].filter(id=>doc.nodes.some(n=>n.id===id)));msg='';save();h===doc.h?draw():fit()}
@@ -221,4 +225,4 @@ function panel(){
 $('config').onclick=()=>{$('config').blur();config?leaveConfig():enterConfig()};
 $('resetKeys').onclick=()=>{$('resetKeys').blur();capture=null;if(sure){binds=Keys.defaults();sure=false;msg='Teclas originales';saveKeys()}else{sure=true;msg=''}panel();draw()};
 for(const [id,k] of [['snap','g'],['copy','c'],['help','h']])$(id).onclick=()=>{$(id).blur();CMD[k]()};
-$('keys').hidden=localStorage.getItem(STORE+'-keys')==='0';panel();fit();
+$('keys').hidden=localStorage.getItem(STORE+'-keys')==='0';panel();fit();if(doc.nodes.length)sync();

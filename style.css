@@ -29,6 +29,7 @@ body{margin:0;height:100vh;display:flex;flex-direction:column;overflow:hidden;co
 #marquee{position:absolute;border:1px solid var(--ink);background:#14213d1f}
 #bar{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--ink);color:#fff}
 #state{flex:1;min-width:0;font-size:17px}
+#synced{font-size:14px;color:#c3cde0;white-space:nowrap}
 button{font:inherit;color:inherit;cursor:pointer}
 #bar button{background:transparent;border:1px solid #8493ad;border-radius:5px;padding:5px 10px;min-height:34px;white-space:nowrap}
 #bar button:hover{background:#273757}

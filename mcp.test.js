@@ -1,0 +1,16 @@
+const test=require('node:test'),a=require('node:assert/strict'),http=require('http'),fs=require('fs'),os=require('os'),path=require('path'),{spawn}=require('child_process');
+const home=fs.mkdtempSync(path.join(os.tmpdir(),'sweetpi-')),port=4199,base=`http://localhost:${port}`;
+const p=spawn(process.execPath,[path.join(__dirname,'mcp.js')],{env:{...process.env,SWEETPI_HOME:home,SWEETPI_PORT:port}});
+const waiting=new Map();let id=0;require('readline').createInterface({input:p.stdout}).on('line',l=>{const m=JSON.parse(l);waiting.get(m.id)?.(m)});
+const ask=(method,params)=>new Promise(r=>{waiting.set(++id,r);p.stdin.write(JSON.stringify({jsonrpc:'2.0',id,method,params})+'\n')});
+const layout=async()=>(await ask('tools/call',{name:'get_layout',arguments:{}})).result.content[0].text;
+const req=(url,{method='GET',headers={},body}={})=>new Promise((r,j)=>{const q=http.request(base+url,{method,headers},s=>{s.resume();s.on('end',()=>r(s.statusCode))});q.on('error',j);q.end(body)});
+const post=(doc,headers={})=>req('/layout',{method:'POST',headers:{Origin:base,'Content-Type':'application/json',...headers},body:JSON.stringify(doc)});
+const doc={w:1440,h:1024,nodes:[{id:1,tag:'main',x:0,y:0,w:1440,h:1024,note:''},{id:2,tag:'h',level:1,x:16,y:16,w:600,h:48,note:'titular',text:'Hola'}]};
+test.before(async()=>{for(let i=0;i<50;i++){try{await req('/');return}catch{await new Promise(r=>setTimeout(r,100))}}throw Error('No abrió el servidor')});
+test.after(()=>{p.kill();fs.rmSync(home,{recursive:true,force:true})});
+test('el agente ve la herramienta y sabe cuando no hay layout',async()=>{a.equal((await ask('initialize',{protocolVersion:'2025-06-18'})).result.protocolVersion,'2025-06-18');a.deepEqual((await ask('tools/list')).result.tools.map(t=>t.name),['get_layout']);a.match(await layout(),/Todavía no hay/)});
+test('lo dibujado llega al agente',async()=>{a.equal(await post(doc),204);const t=await layout();a.match(t,/<h1[^>]*data-note="titular"[^>]*>Hola<\/h1>/)});
+test('otra web no puede escribir ni leer',async()=>{a.equal(await post(doc,{Origin:'https://otra.com'}),403);a.equal(await post(doc,{'Content-Type':'text/plain'}),403);a.equal(await req('/',{headers:{Host:'otra.com'}}),403)});
+test('rechaza layouts inválidos y rutas ocultas',async()=>{a.equal(await post({w:1,h:1,nodes:[{id:1,tag:'script',x:0,y:0,w:1,h:1}]}),400);a.equal(await req('/.git/config'),404);a.equal(await req('/%2e%2e/x.js'),404);a.equal(await req('/app.js'),200);a.match(await layout(),/Hola/)});
+test('un método desconocido responde error',async()=>a.equal((await ask('nada')).error.code,-32601));
